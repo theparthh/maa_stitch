@@ -116,20 +116,24 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
       final stem = design.fileName.contains('.')
           ? design.fileName.substring(0, design.fileName.lastIndexOf('.'))
           : design.fileName;
-      final path = await fp.FilePicker.platform.saveFile(
+      final savedUri = await fp.FilePicker.saveFile(
         dialogTitle: 'Save 4K image',
         fileName: '${stem}_4K.png',
-        type: fp.FileType.image,
+        mimeType: 'image/png',
         bytes: png,
       );
-      if (path == null) return;
-      // Desktop pickers only return a path; mobile ones write the bytes.
-      final file = File(path);
-      if (!await file.exists() || await file.length() == 0) {
-        await file.writeAsBytes(png);
+      if (savedUri == null) return;
+      if (savedUri.scheme == 'file') {
+        final file = File(savedUri.toFilePath());
+        if (!await file.exists() || await file.length() == 0) {
+          await file.writeAsBytes(png);
+        }
       }
+      final savedName = savedUri.pathSegments.isNotEmpty
+          ? savedUri.pathSegments.last
+          : '${stem}_4K.png';
       messenger.showSnackBar(
-          SnackBar(content: Text('Saved 4K image: ${file.uri.pathSegments.last}')));
+          SnackBar(content: Text('Saved 4K image: $savedName')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     } finally {
