@@ -58,9 +58,10 @@ class MainActivity : FlutterActivity() {
             }
             val outputFile = File(outputDir, fileName)
 
-            contentResolver.openInputStream(uri)?.use { inputStream ->
+            val inputStream = contentResolver.openInputStream(uri) ?: return null
+            inputStream.use { input ->
                 FileOutputStream(outputFile).use { outputStream ->
-                    inputStream.copyTo(outputStream)
+                    input.copyTo(outputStream)
                 }
             }
             outputFile.absolutePath

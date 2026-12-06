@@ -54,10 +54,10 @@ class OtpPinInputWidget extends StatelessWidget {
               ),
             ),
             // Visible 6 responsive styled PIN boxes
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
-              builder: (context, value, _) {
-                final currentText = value.text;
+            AnimatedBuilder(
+              animation: Listenable.merge([controller, focusNode]),
+              builder: (context, _) {
+                final currentText = controller.text;
                 final isFocused = focusNode.hasFocus;
 
                 return GestureDetector(

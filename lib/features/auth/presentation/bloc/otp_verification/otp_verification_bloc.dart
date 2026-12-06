@@ -144,14 +144,14 @@ class OtpVerificationBloc
   ) async {
     if (!state.canResend) return;
 
+    _timer?.cancel();
     emit(
-      OtpVerificationInitial(
+      const OtpVerificationInitial(
         otp: '',
         timerSeconds: _initialTimerSeconds,
         canResend: false,
       ),
     );
-    _startTimer();
 
     final result = await repository.resendOtp(
       phoneNumber: event.phoneNumber,
@@ -162,16 +162,19 @@ class OtpVerificationBloc
         OtpVerificationFailure(
           otp: '',
           errorMessage: failure.message,
-          timerSeconds: state.timerSeconds,
+          timerSeconds: 0,
           canResend: true,
         ),
       ),
-      (_) => emit(
-        const OtpResentSuccess(
-          otp: '',
-          timerSeconds: _initialTimerSeconds,
-        ),
-      ),
+      (_) {
+        _startTimer();
+        emit(
+          const OtpResentSuccess(
+            otp: '',
+            timerSeconds: _initialTimerSeconds,
+          ),
+        );
+      },
     );
   }
 

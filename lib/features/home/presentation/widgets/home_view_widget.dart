@@ -195,8 +195,7 @@ class _ReferenceFilesCard extends StatelessWidget {
   const _ReferenceFilesCard();
 
   /// Project folder used when running on the development Mac.
-  static const String _devBaseDir =
-      '/Users/theparth/Desktop/maa_design_stitch_viewer';
+  static const String _devBaseDir = '/Users/theparth/Desktop/maa_stitch';
 
   /// On phones the project folder does not exist, so browse the app's
   /// documents folder instead.

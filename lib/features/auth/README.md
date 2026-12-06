@@ -1,11 +1,11 @@
 # Auth Feature
 
-The Auth feature manages mobile OTP-based authentication for the Maa Stitch Viewer application. It allows users to enter a 10-digit mobile number, receive a 4-digit verification code via REST API, and verify the OTP to access the application.
+The Auth feature manages mobile OTP-based authentication for the Maa Stitch Viewer application. It allows users to enter a 10-digit mobile number, receive a 6-digit verification code via REST API, and verify the OTP to access the application.
 
 ## What lives here
 
 - **PhoneLoginScreen**: Entry screen for mobile number input and OTP request.
-- **OtpVerificationScreen**: OTP verification screen with resend timer and custom 4-digit input.
+- **OtpVerificationScreen**: OTP verification screen with resend timer and custom 6-digit input.
 - **PhoneLoginBloc**: Manages state for mobile input validation and OTP dispatch.
 - **OtpVerificationBloc**: Manages state for OTP input, validation, resend timer, and verification.
 - **AuthRepository**: Interface for authenticating with the Maa Embroidery backend APIs.
@@ -44,7 +44,7 @@ The Auth feature manages mobile OTP-based authentication for the Maa Stitch View
 ┌───────────────────────┐
 │ OtpVerificationScreen │
 └────────┬──────────────┘
-         │ (4-Digit OTP)
+         │ (6-Digit OTP)
          ▼
 ┌───────────────────────┐
 │ OtpVerificationBloc   │

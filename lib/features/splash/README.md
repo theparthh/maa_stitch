@@ -22,13 +22,16 @@ Initial entrance feature that handles offline splash logo animation, initializes
       ▼
 ┌──────────────┐      File Opened?      ┌────────────────┐
 │ SplashScreen │ ─────────────────────► │ ViewerScreen   │
-└──────────────┘       (Intent)         └────────────────┘
-      │                                 
-      │ No File                         
-      ▼                                 
-┌──────────────┐                        
-│ HomeScreen   │                        
-└──────────────┘                        
+└──────┬───────┘       (Intent)         └────────────────┘
+       │
+       │ No File
+       ├─── Authenticated ───► ┌────────────┐
+       │                       │ HomeScreen │
+       │                       └────────────┘
+       │
+       └─── Not Logged In ───► ┌──────────────────┐
+                               │ PhoneLoginScreen │
+                               └──────────────────┘
 ```
 
 ### Mermaid
@@ -38,5 +41,7 @@ flowchart TD
     Launch[App Launch] --> Splash[SplashScreen]
     Splash --> Check{File Intent?}
     Check -- Yes --> Viewer[ViewerScreen]
-    Check -- No --> Home[HomeScreen]
+    Check -- No --> Auth{Logged In?}
+    Auth -- Yes --> Home[HomeScreen]
+    Auth -- No --> Login[PhoneLoginScreen]
 ```

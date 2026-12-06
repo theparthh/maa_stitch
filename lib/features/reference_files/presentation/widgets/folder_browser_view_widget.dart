@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
+import 'package:maa_design_stitch_viewer/app/router/app_route_handler.dart';
 import 'package:maa_design_stitch_viewer/features/reference_files/presentation/bloc/bloc.dart';
 import 'package:maa_design_stitch_viewer/features/reference_files/presentation/widgets/folder_list_widget.dart';
 import 'package:maa_design_stitch_viewer/features/reference_files/presentation/widgets/folder_files_panel_widget.dart';
@@ -89,7 +90,7 @@ class FolderBrowserViewWidget extends StatelessWidget {
                           LoadFoldersEvent(state.baseDirectoryPath),
                         );
                   } else {
-                    Navigator.of(context).pop();
+                    AppRouteHandler.route.pop();
                   }
                 },
                 child: Container(

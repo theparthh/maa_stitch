@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
+import 'package:maa_design_stitch_viewer/app/router/app_route_handler.dart';
 
 /// Full-screen image viewer with InteractiveViewer (pan + pinch-zoom).
 /// Preserves aspect ratio. Title shows the file name.
@@ -32,7 +33,7 @@ class ImageViewerViewWidget extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
               color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => AppRouteHandler.route.pop(),
         ),
       ),
       body: Center(

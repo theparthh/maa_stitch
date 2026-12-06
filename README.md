@@ -9,7 +9,7 @@ A lightweight, 100% offline Android & cross-platform Flutter application built t
 - **Stitch Playback Simulation:** Trace stitch paths step-by-step with play/pause and 1x, 2x, 5x, 10x speed multipliers.
 - **Layer & View Toggles:** Filter specific thread color layers, toggle grid overlay, jump needle lines, and individual stitch points.
 - **Design Analytics:** Detailed breakdown of total stitches, color changes, estimated thread consumption, jump counts, and mm/cm dimensions.
-- **100% Offline:** Zero network requests, zero backend dependency.
+- **100% Offline Viewer:** Zero network dependency for file decoding, rendering, playback, and 4K PNG export (only mobile OTP login uses the Maa Embroidery API).
 
 ## App Palette
 - **Primary Color:** `#0d295f` (Navy/Deep Indigo)
@@ -23,6 +23,8 @@ A lightweight, 100% offline Android & cross-platform Flutter application built t
 - **Clean Architecture:** `lib/features/<feature>/` (`data/`, `domain/`, `presentation/`).
 
 ## Feature Documentation
-- [Splash Feature](file:///Users/theparth/Desktop/maa_design_stitch_viewer/lib/features/splash/README.md)
-- [Home Feature](file:///Users/theparth/Desktop/maa_design_stitch_viewer/lib/features/home/README.md)
-- [Viewer Feature](file:///Users/theparth/Desktop/maa_design_stitch_viewer/lib/features/viewer/README.md)
+- [Splash Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/splash/README.md)
+- [Auth Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/auth/README.md)
+- [Home Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/home/README.md)
+- [Reference Files Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/reference_files/README.md)
+- [Viewer Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/viewer/README.md)

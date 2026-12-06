@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
+import 'package:maa_design_stitch_viewer/app/router/app_route_handler.dart';
 import 'package:maa_design_stitch_viewer/app/services/file_type_detector.dart';
 
 /// Generic file preview screen.
@@ -70,7 +71,7 @@ class _FilePreviewViewWidgetState extends State<FilePreviewViewWidget> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => AppRouteHandler.route.pop(),
         ),
       ),
       body: _loading
