@@ -19,17 +19,28 @@ class FolderBrowserViewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<FolderBrowserBloc, FolderBrowserState>(
       builder: (context, state) {
-        return Scaffold(
-          backgroundColor: AppColors.background,
-          body: SafeArea(
-            child: switch (state) {
-              FolderBrowserInitial() ||
-              FolderBrowserLoading() =>
-                _buildLoading(),
-              FolderBrowserError(:final message) =>
-                RefErrorWidget(message: message),
-              FolderBrowserLoaded() => _buildLoaded(context, state),
-            },
+        final inFolder =
+            state is FolderBrowserLoaded && state.selectedFolder != null;
+        return PopScope(
+          // System back inside a folder returns to the folder list.
+          canPop: !inFolder,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              context.read<FolderBrowserBloc>().add(const CloseFolderEvent());
+            }
+          },
+          child: Scaffold(
+            backgroundColor: AppColors.background,
+            body: SafeArea(
+              child: switch (state) {
+                FolderBrowserInitial() ||
+                FolderBrowserLoading() =>
+                  _buildLoading(),
+                FolderBrowserError(:final message) =>
+                  RefErrorWidget(message: message),
+                FolderBrowserLoaded() => _buildLoaded(context, state),
+              },
+            ),
           ),
         );
       },
@@ -85,10 +96,9 @@ class FolderBrowserViewWidget extends StatelessWidget {
               GestureDetector(
                 onTap: () {
                   if (hasSelectedFolder) {
-                    // Go back to folder list
-                    context.read<FolderBrowserBloc>().add(
-                          LoadFoldersEvent(state.baseDirectoryPath),
-                        );
+                    context
+                        .read<FolderBrowserBloc>()
+                        .add(const CloseFolderEvent());
                   } else {
                     AppRouteHandler.route.pop();
                   }
@@ -113,9 +123,7 @@ class FolderBrowserViewWidget extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      hasSelectedFolder
-                          ? state.selectedFolder!.name
-                          : title,
+                      hasSelectedFolder ? state.selectedFolder!.name : title,
                       style: AppTextStyles.h3,
                     ),
                     if (!hasSelectedFolder)
@@ -135,19 +143,18 @@ class FolderBrowserViewWidget extends StatelessWidget {
           ),
           AppGaps.gap16,
           ReferenceSearchBarWidget(
+            // Separate field per mode so text never leaks between them.
+            key: ValueKey(hasSelectedFolder),
             hint: hasSelectedFolder ? 'Search files…' : 'Search folders…',
-            query: hasSelectedFolder
-                ? state.fileSearchQuery
-                : state.searchQuery,
+            query:
+                hasSelectedFolder ? state.fileSearchQuery : state.searchQuery,
             onChanged: (q) {
               if (hasSelectedFolder) {
                 context
                     .read<FolderBrowserBloc>()
                     .add(SearchFolderFilesEvent(q));
               } else {
-                context
-                    .read<FolderBrowserBloc>()
-                    .add(SearchFoldersEvent(q));
+                context.read<FolderBrowserBloc>().add(SearchFoldersEvent(q));
               }
             },
           ),
@@ -177,9 +184,7 @@ class FolderBrowserViewWidget extends StatelessWidget {
     return FolderListWidget(
       folders: state.filteredFolders,
       onFolderTap: (folder) {
-        context
-            .read<FolderBrowserBloc>()
-            .add(LoadFolderFilesEvent(folder));
+        context.read<FolderBrowserBloc>().add(LoadFolderFilesEvent(folder));
       },
     );
   }

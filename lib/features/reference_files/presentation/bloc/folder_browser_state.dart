@@ -111,6 +111,16 @@ final class FolderBrowserLoaded extends FolderBrowserState {
       fileSearchQuery: fileSearchQuery ?? this.fileSearchQuery,
     );
   }
+
+  /// copyWith cannot null out [selectedFolder], so closing has its own method.
+  FolderBrowserLoaded closeFolder() {
+    return FolderBrowserLoaded(
+      baseDirectoryPath: baseDirectoryPath,
+      allFolders: allFolders,
+      filteredFolders: filteredFolders,
+      searchQuery: searchQuery,
+    );
+  }
 }
 
 final class FolderBrowserError extends FolderBrowserState {

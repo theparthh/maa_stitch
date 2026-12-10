@@ -27,6 +27,11 @@ void main() {
       expect(FileTypeDetector.detect('test.png'), FileType.image);
       expect(FileTypeDetector.detect('test.txt'), FileType.text);
     });
+
+    test('formats the viewer cannot decode are not routed to it', () {
+      expect(FileTypeDetector.detect('test.pes'), FileType.unknown);
+      expect(FileTypeDetector.detect('test.JEF'), FileType.unknown);
+    });
   });
 
   group('format detection', () {

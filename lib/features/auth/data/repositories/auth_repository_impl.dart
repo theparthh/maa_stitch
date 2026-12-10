@@ -39,12 +39,7 @@ class AuthRepositoryImpl implements AuthRepository {
     return response.fold(
       (exception) => left(exception),
       (data) {
-        final success = data['success'] == true ||
-            data['status'] == true ||
-            data['status'] == 'success' ||
-            data['status'] == 200 ||
-            !data.containsKey('error');
-        if (success) {
+        if (!_isFailure(data)) {
           final msg = data['message']?.toString() ?? 'OTP sent successfully';
           return right(msg);
         }
@@ -69,12 +64,7 @@ class AuthRepositoryImpl implements AuthRepository {
     return response.fold(
       (exception) => left(exception),
       (data) {
-        final success = data['success'] == true ||
-            data['status'] == true ||
-            data['status'] == 'success' ||
-            data['status'] == 200 ||
-            !data.containsKey('error');
-        if (success) {
+        if (!_isFailure(data)) {
           final msg = data['message']?.toString() ?? 'OTP resent successfully';
           return right(msg);
         }
@@ -102,11 +92,10 @@ class AuthRepositoryImpl implements AuthRepository {
     return response.fold(
       (exception) => left(exception),
       (data) async {
-        final success = data['success'] == true ||
-            data['status'] == true ||
-            data['status'] == 'success' ||
-            data['token'] != null ||
-            data['data'] != null;
+        final success = !_isFailure(data) &&
+            (_isExplicitSuccess(data) ||
+                data['token'] != null ||
+                (data['data'] is Map && data['data']['token'] != null));
 
         if (success) {
           final token = data['token']?.toString() ??
@@ -143,4 +132,23 @@ class AuthRepositoryImpl implements AuthRepository {
       },
     );
   }
+
+  /// The backend reports errors in several shapes; any of these means the
+  /// request was rejected even when the HTTP status is 200.
+  static bool _isFailure(Map<String, dynamic> data) {
+    final status = data['status'];
+    return data['success'] == false ||
+        status == false ||
+        status == 0 ||
+        (status is String &&
+            const {'error', 'fail', 'failed', 'failure', 'false'}
+                .contains(status.toLowerCase())) ||
+        (data['error'] != null && data['error'] != false);
+  }
+
+  static bool _isExplicitSuccess(Map<String, dynamic> data) =>
+      data['success'] == true ||
+      data['status'] == true ||
+      data['status'] == 'success' ||
+      data['status'] == 200;
 }

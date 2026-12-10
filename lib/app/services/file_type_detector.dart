@@ -14,9 +14,9 @@ abstract class FileTypeDetector {
   static const _imageExtensions = {
     'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tiff', 'tif',
   };
-  static const _embroideryExtensions = {
-    'emb', 'dst', 'dhp', 'pes', 'jef', 'exp', 'xxx', 'pec', 'vp3', 'hus',
-  };
+  // Only formats StitchParserService can decode; others (PES, JEF, …) fall
+  // through to the generic preview instead of a guaranteed viewer error.
+  static const _embroideryExtensions = {'emb', 'dst', 'dhp'};
   static const _textExtensions = {
     'txt', 'md', 'log', 'csv', 'json', 'xml', 'yaml', 'yml',
   };

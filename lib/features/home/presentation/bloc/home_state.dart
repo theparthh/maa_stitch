@@ -64,6 +64,11 @@ final class HomeLoaded extends HomeState {
   }
 }
 
+/// Session cleared; the view navigates to login.
+final class HomeLoggedOut extends HomeState {
+  const HomeLoggedOut();
+}
+
 final class HomeError extends HomeState {
   const HomeError(this.message);
 

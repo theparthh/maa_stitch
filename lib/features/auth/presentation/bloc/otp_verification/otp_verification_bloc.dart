@@ -29,15 +29,17 @@ class OtpVerificationBloc
   Timer? _timer;
   static const int _initialTimerSeconds = 30;
 
+  /// Source of truth for the countdown. Ticks that arrive while verifying are
+  /// not emitted, so states can carry a stale value; read this instead.
+  int _secondsRemaining = _initialTimerSeconds;
+
   void _startTimer() {
     _timer?.cancel();
-    int current = _initialTimerSeconds;
+    _secondsRemaining = _initialTimerSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      current--;
-      add(OtpTimerTicked(current));
-      if (current <= 0) {
-        timer.cancel();
-      }
+      if (_secondsRemaining > 0) _secondsRemaining--;
+      if (_secondsRemaining <= 0) timer.cancel();
+      if (!isClosed) add(OtpTimerTicked(_secondsRemaining));
     });
   }
 
@@ -98,8 +100,8 @@ class OtpVerificationBloc
           otp: event.otp,
           errorMessage:
               'No internet connection. Please check your network and try again.',
-          timerSeconds: state.timerSeconds,
-          canResend: state.timerSeconds <= 0,
+          timerSeconds: _secondsRemaining,
+          canResend: _secondsRemaining <= 0,
         ),
       );
       return;
@@ -122,8 +124,8 @@ class OtpVerificationBloc
         OtpVerificationFailure(
           otp: event.otp,
           errorMessage: failure.message,
-          timerSeconds: state.timerSeconds,
-          canResend: state.timerSeconds <= 0,
+          timerSeconds: _secondsRemaining,
+          canResend: _secondsRemaining <= 0,
         ),
       ),
       (authResult) {
@@ -158,14 +160,17 @@ class OtpVerificationBloc
     );
 
     result.fold(
-      (failure) => emit(
-        OtpVerificationFailure(
-          otp: '',
-          errorMessage: failure.message,
-          timerSeconds: 0,
-          canResend: true,
-        ),
-      ),
+      (failure) {
+        _secondsRemaining = 0;
+        emit(
+          OtpVerificationFailure(
+            otp: '',
+            errorMessage: failure.message,
+            timerSeconds: 0,
+            canResend: true,
+          ),
+        );
+      },
       (_) {
         _startTimer();
         emit(

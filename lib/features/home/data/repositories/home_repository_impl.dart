@@ -6,10 +6,12 @@ class HomeRepositoryImpl implements HomeRepository {
   HomeRepositoryImpl({
     required this.stitchParserService,
     required this.fileHandlerService,
+    required this.sessionService,
   });
 
   final StitchParserService stitchParserService;
   final FileHandlerService fileHandlerService;
+  final SessionService sessionService;
 
   @override
   Future<List<EmbroideryDesign>> getSampleAndRecentDesigns() async {
@@ -26,4 +28,7 @@ class HomeRepositoryImpl implements HomeRepository {
   Future<EmbroideryDesign> parseDesignFile(String filePath) async {
     return stitchParserService.parseFile(filePath);
   }
+
+  @override
+  Future<void> logout() => sessionService.clearSession();
 }

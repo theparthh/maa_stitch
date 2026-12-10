@@ -17,10 +17,13 @@ class HomeViewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<HomeBloc, HomeState>(
       listenWhen: (prev, next) =>
-          next is HomeLoaded &&
-          next.openRequest != (prev is HomeLoaded ? prev.openRequest : 0),
+          next is HomeLoggedOut ||
+          (next is HomeLoaded &&
+              next.openRequest != (prev is HomeLoaded ? prev.openRequest : 0)),
       listener: (context, state) {
-        if (state is HomeLoaded && state.openedFilePath != null) {
+        if (state is HomeLoggedOut) {
+          AppRouteHandler.route.replaceAll([const PhoneLoginRoute()]);
+        } else if (state is HomeLoaded && state.openedFilePath != null) {
           AppRouteHandler.route
               .push(ViewerRoute(filePath: state.openedFilePath!));
         }
@@ -30,7 +33,7 @@ class HomeViewWidget extends StatelessWidget {
           backgroundColor: AppColors.background,
           body: SafeArea(
             child: switch (state) {
-              HomeInitial() || HomeLoading() => Center(
+              HomeInitial() || HomeLoading() || HomeLoggedOut() => Center(
                   child: LoadingAnimationWidget.fallingDot(
                     color: AppColors.secondary,
                     size: 48,
@@ -50,7 +53,9 @@ class HomeViewWidget extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const HomeHeaderWidget(),
+                      HomeHeaderWidget(
+                        onLogoutTap: () => _confirmLogout(context),
+                      ),
                       AppGaps.gap20,
                       // Main Hero Action Card (File Opener)
                       Container(
@@ -165,6 +170,31 @@ class HomeViewWidget extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final bloc = context.read<HomeBloc>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will need to verify your mobile number again to sign back in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) bloc.add(const LogoutHomeEvent());
   }
 
   Widget _buildFormatBadgeDark(String label) {

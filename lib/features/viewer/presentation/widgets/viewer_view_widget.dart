@@ -6,9 +6,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
+import 'package:maa_design_stitch_viewer/app/di/injection.dart';
 import 'package:maa_design_stitch_viewer/app/models/models.dart';
 import 'package:maa_design_stitch_viewer/app/router/app_route_handler.dart';
 import 'package:maa_design_stitch_viewer/app/router/app_router.dart';
+import 'package:maa_design_stitch_viewer/app/services/services.dart';
 import 'package:maa_design_stitch_viewer/features/viewer/presentation/bloc/bloc.dart';
 import 'package:maa_design_stitch_viewer/features/viewer/presentation/rendering/stitch_renderer.dart';
 import 'package:maa_design_stitch_viewer/features/viewer/presentation/widgets/widgets.dart';
@@ -50,7 +52,12 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
     if (AppRouteHandler.route.canPop()) {
       AppRouteHandler.route.pop();
     } else {
-      AppRouteHandler.route.replace(const HomeRoute());
+      // Opened straight from a file intent: nothing beneath us. Respect the
+      // login gate rather than dropping the user onto Home unauthenticated.
+      final loggedIn = getIt<SessionService>().isLoggedIn;
+      AppRouteHandler.route.replace(
+        loggedIn ? const HomeRoute() : const PhoneLoginRoute(),
+      );
     }
   }
 
@@ -97,8 +104,8 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
       context,
       entry: entry,
       allowStyleChange: (bloc.state as ViewerLoaded).design.extension == 'dhp',
-      onChanged: (color, style) => bloc.add(
-          UpdateThreadEvent(colorKey: entry.colorKey, color: color, style: style)),
+      onChanged: (color, style) => bloc.add(UpdateThreadEvent(
+          colorKey: entry.colorKey, color: color, style: style)),
       onResetAll: () => bloc.add(const ResetThreadColorsEvent()),
     );
   }
@@ -132,8 +139,8 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
       final savedName = savedUri.pathSegments.isNotEmpty
           ? savedUri.pathSegments.last
           : '${stem}_4K.png';
-      messenger.showSnackBar(
-          SnackBar(content: Text('Saved 4K image: $savedName')));
+      messenger
+          .showSnackBar(SnackBar(content: Text('Saved 4K image: $savedName')));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     } finally {
@@ -156,31 +163,40 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
   Widget build(BuildContext context) {
     return BlocConsumer<ViewerBloc, ViewerState>(
       listenWhen: (a, b) =>
-          b is ViewerLoaded && (a is! ViewerLoaded || a.isPlaying != b.isPlaying),
+          b is ViewerLoaded &&
+          (a is! ViewerLoaded || a.isPlaying != b.isPlaying),
       listener: (context, state) => _syncTicker(state as ViewerLoaded),
       builder: (context, state) {
-        return Scaffold(
-          backgroundColor: AppColors.white,
-          body: switch (state) {
-            ViewerInitial() || ViewerLoading() => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LoadingAnimationWidget.fallingDot(
-                        color: AppColors.secondary, size: 48),
-                    AppGaps.gap12,
-                    Text('Decoding stitches…',
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.textMuted)),
-                  ],
-                ),
-              ),
-            ViewerError(:final message) => _ErrorView(
-                message: message,
-                onBack: _goBack,
-              ),
-            final ViewerLoaded s => _buildLoaded(s),
+        return PopScope(
+          // System back on a root viewer would close the app; route it
+          // through _goBack instead.
+          canPop: AppRouteHandler.route.canPop(),
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _goBack();
           },
+          child: Scaffold(
+            backgroundColor: AppColors.white,
+            body: switch (state) {
+              ViewerInitial() || ViewerLoading() => Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LoadingAnimationWidget.fallingDot(
+                          color: AppColors.secondary, size: 48),
+                      AppGaps.gap12,
+                      Text('Decoding stitches…',
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: AppColors.textMuted)),
+                    ],
+                  ),
+                ),
+              ViewerError(:final message) => _ErrorView(
+                  message: message,
+                  onBack: _goBack,
+                ),
+              final ViewerLoaded s => _buildLoaded(s),
+            },
+          ),
         );
       },
     );
@@ -391,8 +407,8 @@ class _NoticeBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style:
-                  AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.caption
+                  .copyWith(color: AppColors.textSecondary),
             ),
           ),
         ],

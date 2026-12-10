@@ -46,4 +46,17 @@ class SessionService {
       DateTime.now().millisecondsSinceEpoch,
     );
   }
+
+  Future<void> clearSession() async {
+    for (final key in const [
+      _keyIsLoggedIn,
+      _keyAuthToken,
+      _keyUserId,
+      _keyPhoneNumber,
+      _keyUserName,
+      _keyLoginTimestamp,
+    ]) {
+      await _prefs.remove(key);
+    }
+  }
 }

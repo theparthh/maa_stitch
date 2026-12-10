@@ -12,6 +12,7 @@ class FolderBrowserBloc extends Bloc<FolderBrowserEvent, FolderBrowserState> {
     on<SearchFoldersEvent>(_onSearch);
     on<LoadFolderFilesEvent>(_onLoadFiles);
     on<SearchFolderFilesEvent>(_onSearchFiles);
+    on<CloseFolderEvent>(_onCloseFolder);
   }
 
   final ReferenceFilesRepository repository;
@@ -57,26 +58,37 @@ class FolderBrowserBloc extends Bloc<FolderBrowserEvent, FolderBrowserState> {
     LoadFolderFilesEvent event,
     Emitter<FolderBrowserState> emit,
   ) async {
-    if (state is FolderBrowserLoaded) {
-      final current = state as FolderBrowserLoaded;
-      emit(current.copyWith(
-        filesState: const FolderFilesLoading(),
-        selectedFolder: event.folder,
-        fileSearchQuery: '',
-      ));
-      try {
-        final files = await repository.getFilesInFolder(event.folder.path);
-        emit(current.copyWith(
-          selectedFolder: event.folder,
-          filesState: FolderFilesLoaded(allFiles: files, filteredFiles: files),
-          fileSearchQuery: '',
-        ));
-      } catch (e) {
-        emit(current.copyWith(
-          selectedFolder: event.folder,
-          filesState: FolderFilesError(e.toString()),
-        ));
-      }
+    if (state is! FolderBrowserLoaded) return;
+    emit((state as FolderBrowserLoaded).copyWith(
+      filesState: const FolderFilesLoading(),
+      selectedFolder: event.folder,
+      fileSearchQuery: '',
+    ));
+
+    FolderFilesState result;
+    try {
+      final files = await repository.getFilesInFolder(event.folder.path);
+      result = FolderFilesLoaded(allFiles: files, filteredFiles: files);
+    } catch (e) {
+      result = FolderFilesError(e.toString());
+    }
+
+    // Re-read state after the await: the user may have opened another folder
+    // or gone back meanwhile, and a stale snapshot would clobber that.
+    final latest = state;
+    if (latest is! FolderBrowserLoaded ||
+        latest.selectedFolder?.path != event.folder.path) {
+      return;
+    }
+    emit(latest.copyWith(filesState: result));
+  }
+
+  void _onCloseFolder(
+    CloseFolderEvent event,
+    Emitter<FolderBrowserState> emit,
+  ) {
+    if (state case final FolderBrowserLoaded current) {
+      emit(current.closeFolder());
     }
   }
 

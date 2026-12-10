@@ -38,3 +38,8 @@ final class SearchFolderFilesEvent extends FolderBrowserEvent {
   @override
   List<Object?> get props => [query];
 }
+
+/// Leaves the open folder and returns to the folder list.
+final class CloseFolderEvent extends FolderBrowserEvent {
+  const CloseFolderEvent();
+}

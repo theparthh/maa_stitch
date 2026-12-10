@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
 
 class HomeHeaderWidget extends StatelessWidget {
-  const HomeHeaderWidget({super.key});
+  const HomeHeaderWidget({super.key, this.onLogoutTap});
+
+  final VoidCallback? onLogoutTap;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +41,15 @@ class HomeHeaderWidget extends StatelessWidget {
             ],
           ),
         ),
+        if (onLogoutTap != null)
+          IconButton(
+            tooltip: 'Log out',
+            onPressed: onLogoutTap,
+            icon: const Icon(
+              Icons.logout_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ),
       ],
     );
   }

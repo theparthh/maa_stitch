@@ -12,6 +12,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<FilterHomeEvent>(_onFilter);
     on<SearchHomeEvent>(_onSearch);
     on<PickFileHomeEvent>(_onPickFile);
+    on<LogoutHomeEvent>(_onLogout);
   }
 
   final HomeRepository repository;
@@ -87,6 +88,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         openRequest: current.openRequest + 1,
       ));
     }
+  }
+
+  Future<void> _onLogout(
+    LogoutHomeEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    await repository.logout();
+    emit(const HomeLoggedOut());
   }
 
   List<EmbroideryDesign> _applyFilterAndSearch(

@@ -23,6 +23,7 @@ void registerRepositories(GetIt getIt) {
     () => HomeRepositoryImpl(
       stitchParserService: getIt<StitchParserService>(),
       fileHandlerService: getIt<FileHandlerService>(),
+      sessionService: getIt<SessionService>(),
     ),
   );
 
@@ -37,4 +38,3 @@ void registerRepositories(GetIt getIt) {
     () => ReferenceFilesRepositoryImpl(),
   );
 }
-

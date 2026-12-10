@@ -32,3 +32,7 @@ final class SearchHomeEvent extends HomeEvent {
 final class PickFileHomeEvent extends HomeEvent {
   const PickFileHomeEvent();
 }
+
+final class LogoutHomeEvent extends HomeEvent {
+  const LogoutHomeEvent();
+}
