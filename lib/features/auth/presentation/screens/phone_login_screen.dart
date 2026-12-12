@@ -215,6 +215,12 @@ class _PhoneLoginContentState extends State<_PhoneLoginContent>
                         ),
                       ),
 
+                      if (AppRouteHandler.pendingFilePath
+                          case final String pending) ...[
+                        AppGaps.gap20,
+                        _PendingFileNote(path: pending),
+                      ],
+
                       AppGaps.gap32,
 
                       // Card Container
@@ -320,6 +326,45 @@ class _PhoneLoginContentState extends State<_PhoneLoginContent>
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Tells the user which opened file will appear once they log in.
+class _PendingFileNote extends StatelessWidget {
+  const _PendingFileNote({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = path.split(RegExp(r'[/\\]')).last;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSize.size14,
+        vertical: AppSize.size10,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: AppBorderRadius.borderRadius12,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.insert_drive_file_outlined,
+              size: AppSize.size20, color: AppColors.secondary),
+          AppGaps.gap10,
+          Expanded(
+            child: Text(
+              'Log in to open $name',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+        ],
       ),
     );
   }

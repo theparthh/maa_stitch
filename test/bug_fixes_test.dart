@@ -8,7 +8,6 @@ import 'package:maa_design_stitch_viewer/app/core/network/network.dart';
 import 'package:maa_design_stitch_viewer/app/services/services.dart';
 import 'package:maa_design_stitch_viewer/features/auth/auth.dart';
 import 'package:maa_design_stitch_viewer/features/home/home.dart';
-import 'package:maa_design_stitch_viewer/features/reference_files/reference_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeDio extends DioClient {
@@ -23,10 +22,12 @@ class _FakeDio extends DioClient {
 
 class _SlowVerifyAuthRepo implements AuthRepository {
   final verifyGate = Completer<void>();
+  int verifyCalls = 0;
 
   @override
   Future<Either<ApiException, AuthResultModel>> verifyOtp(
       {required String phoneNumber, required String otp}) async {
+    verifyCalls++;
     await verifyGate.future;
     return left(const ApiException(message: 'Invalid OTP'));
   }
@@ -45,26 +46,6 @@ class _SlowVerifyAuthRepo implements AuthRepository {
   @override
   String? get phoneNumber => null;
 }
-
-class _ControlledFilesRepo implements ReferenceFilesRepository {
-  final gates = <String, Completer<List<ReferenceFile>>>{};
-
-  @override
-  Future<List<ReferenceFolder>> getFolders(String base) async => const [
-        ReferenceFolder(name: 'A', path: '/a', fileCount: 1),
-        ReferenceFolder(name: 'B', path: '/b', fileCount: 1),
-      ];
-
-  @override
-  Future<List<ReferenceFile>> getFilesInFolder(String folderPath) =>
-      (gates[folderPath] = Completer()).future;
-}
-
-ReferenceFile _file(String path) => ReferenceFile(
-    name: path.split('/').last,
-    path: path,
-    fileType: FileType.embroidery,
-    sizeBytes: 1);
 
 void main() {
   group('auth response parsing', () {
@@ -142,33 +123,27 @@ void main() {
     });
   });
 
-  test('a slow folder load cannot overwrite a newer selection', () async {
-    final repo = _ControlledFilesRepo();
-    final bloc = FolderBrowserBloc(repository: repo);
-    bloc.add(const LoadFoldersEvent('/'));
-    final loaded = await bloc.stream.firstWhere((s) => s is FolderBrowserLoaded)
-        as FolderBrowserLoaded;
-    final a = loaded.allFolders[0], b = loaded.allFolders[1];
-
-    bloc.add(LoadFolderFilesEvent(a));
-    await pumpEventQueue();
-    bloc.add(LoadFolderFilesEvent(b));
-    await pumpEventQueue();
-
-    repo.gates['/b']!.complete([_file('/b/2.DST')]);
-    await pumpEventQueue();
-    repo.gates['/a']!.complete([_file('/a/1.DST')]); // stale, arrives last
-    await pumpEventQueue();
-
-    final s = bloc.state as FolderBrowserLoaded;
-    expect(s.selectedFolder!.path, '/b');
-    expect(
-        (s.filesState as FolderFilesLoaded).allFiles.single.path, '/b/2.DST');
-
-    bloc.add(const CloseFolderEvent());
-    await pumpEventQueue();
-    expect((bloc.state as FolderBrowserLoaded).selectedFolder, isNull);
-    await bloc.close();
+  test('auto-submit plus button tap verifies the OTP only once', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+      (call) async => ['wifi'],
+    );
+    fakeAsync((clock) {
+      final repo = _SlowVerifyAuthRepo();
+      final bloc = OtpVerificationBloc(repository: repo);
+      const submit = OtpSubmitted(phoneNumber: '9999999999', otp: '123456');
+      bloc
+        ..add(submit)
+        ..add(submit);
+      clock.flushMicrotasks();
+      repo.verifyGate.complete();
+      clock.flushMicrotasks();
+      expect(repo.verifyCalls, 1);
+      bloc.close();
+      clock.flushMicrotasks();
+    });
   });
 
   test('logout clears the session', () async {

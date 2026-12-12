@@ -37,6 +37,13 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
 
+            <!-- "Share" from WhatsApp, Gmail, file managers (single file) -->
+            <intent-filter android:label="View Stitch">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+
             <!-- Intent filter for file managers opening directly by extension -->
             <intent-filter android:label="View Stitch">
                 <action android:name="android.intent.action.VIEW" />

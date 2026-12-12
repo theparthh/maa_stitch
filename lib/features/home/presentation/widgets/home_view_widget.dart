@@ -1,14 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
 import 'package:maa_design_stitch_viewer/app/router/app_route_handler.dart';
 import 'package:maa_design_stitch_viewer/app/router/app_router.dart';
 import 'package:maa_design_stitch_viewer/features/home/presentation/bloc/bloc.dart';
 import 'package:maa_design_stitch_viewer/features/home/presentation/widgets/home_header_widget.dart';
+import 'package:maa_design_stitch_viewer/features/home/presentation/widgets/logout_dialog_widget.dart';
 
 class HomeViewWidget extends StatelessWidget {
   const HomeViewWidget({super.key});
@@ -22,7 +20,7 @@ class HomeViewWidget extends StatelessWidget {
               next.openRequest != (prev is HomeLoaded ? prev.openRequest : 0)),
       listener: (context, state) {
         if (state is HomeLoggedOut) {
-          AppRouteHandler.route.replaceAll([const PhoneLoginRoute()]);
+          AppRouteHandler.onLoggedOut();
         } else if (state is HomeLoaded && state.openedFilePath != null) {
           AppRouteHandler.route
               .push(ViewerRoute(filePath: state.openedFilePath!));
@@ -159,9 +157,6 @@ class HomeViewWidget extends StatelessWidget {
                           ],
                         ),
                       ),
-                      AppGaps.gap16,
-                      // ── Reference Files Card ──
-                      const _ReferenceFilesCard(),
                     ],
                   ),
                 ),
@@ -174,27 +169,9 @@ class HomeViewWidget extends StatelessWidget {
 
   Future<void> _confirmLogout(BuildContext context) async {
     final bloc = context.read<HomeBloc>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text(
-          'You will need to verify your mobile number again to sign back in.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) bloc.add(const LogoutHomeEvent());
+    if (await LogoutDialogWidget.show(context)) {
+      bloc.add(const LogoutHomeEvent());
+    }
   }
 
   Widget _buildFormatBadgeDark(String label) {
@@ -215,103 +192,6 @@ class HomeViewWidget extends StatelessWidget {
         style: AppTextStyles.caption.copyWith(
           color: AppColors.white,
           fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-}
-
-class _ReferenceFilesCard extends StatelessWidget {
-  const _ReferenceFilesCard();
-
-  /// Project folder used when running on the development Mac.
-  static const String _devBaseDir = '/Users/theparth/Desktop/maa_stitch';
-
-  /// On phones the project folder does not exist, so browse the app's
-  /// documents folder instead.
-  static Future<String> _resolveBaseDir() async {
-    if (await Directory(_devBaseDir).exists()) return _devBaseDir;
-    return (await getApplicationDocumentsDirectory()).path;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: AppBorderRadius.borderRadius20,
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.06),
-            blurRadius: AppSize.size16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: AppColors.transparent,
-        borderRadius: AppBorderRadius.borderRadius20,
-        child: InkWell(
-          onTap: () async {
-            final baseDir = await _resolveBaseDir();
-            AppRouteHandler.route.push(
-              FolderBrowserRoute(
-                baseDirectoryPath: baseDir,
-                title: 'Reference Files',
-              ),
-            );
-          },
-          borderRadius: AppBorderRadius.borderRadius20,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSize.size20),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppSize.size14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: AppBorderRadius.borderRadius16,
-                  ),
-                  child: const Icon(
-                    Icons.folder_special_rounded,
-                    color: AppColors.white,
-                    size: AppSize.size28,
-                  ),
-                ),
-                AppGaps.gap16,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reference Files',
-                        style: AppTextStyles.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      AppGaps.gap4,
-                      Text(
-                        'Browse design files, images & output references',
-                        style: AppTextStyles.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                AppGaps.gap8,
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textMuted,
-                  size: AppSize.size24,
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

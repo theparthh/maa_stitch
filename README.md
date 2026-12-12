@@ -26,5 +26,4 @@ A lightweight, 100% offline Android & cross-platform Flutter application built t
 - [Splash Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/splash/README.md)
 - [Auth Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/auth/README.md)
 - [Home Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/home/README.md)
-- [Reference Files Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/reference_files/README.md)
 - [Viewer Feature](file:///Users/theparth/Desktop/maa_stitch/lib/features/viewer/README.md)

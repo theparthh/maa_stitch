@@ -32,15 +32,24 @@ class EmbPreviewWidget extends StatelessWidget {
             size: AppSize.size48, color: AppColors.textMuted),
       );
     }
+    // The stored preview is small (256 px), so stretch it to the viewport
+    // instead of leaving it at its native size in the middle of the screen.
     return ColoredBox(
-      color: AppColors.white,
+      color: AppColors.background,
       child: InteractiveViewer(
         transformationController: transformationController,
         minScale: 1,
         maxScale: 8,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSize.size24),
-          child: Center(child: image),
+        child: SizedBox.expand(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSize.size12),
+            child: FittedBox(
+              child: ClipRRect(
+                borderRadius: AppBorderRadius.borderRadius8,
+                child: image,
+              ),
+            ),
+          ),
         ),
       ),
     );

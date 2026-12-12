@@ -45,20 +45,23 @@ abstract class AppColors {
   static const Color pinBg = Color(0xfff8fafc);
 
   // Default colours for DST colour blocks (DST stores no colours).
+  // The first six follow the block order seen in Maa's own reference
+  // renders (DST/*.jpeg): reds first, then pinks and purples.
   static const List<Color> defaultThreadPalette = [
     Color(0xffc62828), // Red
+    Color(0xffe53950), // Crimson
+    Color(0xff8e0b0e), // Maroon
+    Color(0xffd63cc4), // Orchid pink
+    Color(0xffa3169a), // Magenta
+    Color(0xff7b0a71), // Plum
     Color(0xff2e7d32), // Green
     Color(0xff1e3a8a), // Royal Blue
-    Color(0xffd81b60), // Magenta
     Color(0xffe6b800), // Gold Yellow
     Color(0xff00acc1), // Turquoise
-    Color(0xff6a1b9a), // Purple
     Color(0xffef6c00), // Orange
     Color(0xff5d4037), // Brown
     Color(0xff616161), // Grey
-    Color(0xffec407a), // Pink
     Color(0xff00796b), // Teal
-    Color(0xff283593), // Indigo
     Color(0xff827717), // Olive
     Color(0xff212121), // Black
   ];
@@ -71,10 +74,10 @@ abstract class AppColors {
   static const List<Color> _needleDefaults = [
     Color(0xff2e7d32), // 1 Green
     Color(0xffc62828), // 2 Red
-    Color(0xff1e3a8a), // 3 Royal Blue
+    Color(0xffe8508f), // 3 Rose
     Color(0xffef6c00), // 4 Orange
-    Color(0xffd81b60), // 5 Magenta
-    Color(0xff6a1b9a), // 6 Purple
+    Color(0xff1e3a8a), // 5 Royal Blue
+    Color(0xffd04ac0), // 6 Magenta
     Color(0xff00acc1), // 7 Turquoise
     Color(0xffe6b800), // 8 Gold Yellow
     Color(0xff5d4037), // 9 Brown

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maa_design_stitch_viewer/app/models/models.dart';
-import 'package:maa_design_stitch_viewer/app/services/file_type_detector.dart';
 import 'package:maa_design_stitch_viewer/app/services/stitch_parser_service.dart';
 
 /// Decodes the reference files in the repo's DST/, DHP/ and EMB/ folders.
@@ -19,21 +18,6 @@ ThreadBlock entry(EmbroideryDesign d, int key) =>
     d.threads.firstWhere((t) => t.colorKey == key);
 
 void main() {
-  group('FileTypeDetector', () {
-    test('detects embroidery files accurately', () {
-      expect(FileTypeDetector.detect('test.emb'), FileType.embroidery);
-      expect(FileTypeDetector.detect('test.dst'), FileType.embroidery);
-      expect(FileTypeDetector.detect('test.dhp'), FileType.embroidery);
-      expect(FileTypeDetector.detect('test.png'), FileType.image);
-      expect(FileTypeDetector.detect('test.txt'), FileType.text);
-    });
-
-    test('formats the viewer cannot decode are not routed to it', () {
-      expect(FileTypeDetector.detect('test.pes'), FileType.unknown);
-      expect(FileTypeDetector.detect('test.JEF'), FileType.unknown);
-    });
-  });
-
   group('format detection', () {
     test('uses file content, not the extension', () {
       final dhp = File('DHP/11006.DHP').readAsBytesSync();

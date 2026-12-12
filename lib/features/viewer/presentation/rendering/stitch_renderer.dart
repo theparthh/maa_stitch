@@ -36,15 +36,12 @@ class StitchRenderStyle {
 /// Draws decoded stitches in millimetre space with a realistic look:
 /// raised glossy thread, beaded bead/cord lines and shaded sequin discs.
 ///
-/// Full chunks of [chunkSize] stitches are recorded once into [ui.Picture]s
-/// and replayed, so panning, zooming and playback stay smooth for 50k+
-/// stitch designs.
+/// This class only knows how to draw; [StitchRasterCache] decides when to
+/// draw into bitmaps so the screen never re-draws every stitch per frame.
 class StitchRenderer {
   StitchRenderer(this.design);
 
   final EmbroideryDesign design;
-
-  static const int chunkSize = 2000;
 
   /// Embroidery thread is ~0.4 mm but spreads when sewn; 0.5 mm makes
   /// loose satin read as solid, as it does on fabric.
@@ -53,47 +50,24 @@ class StitchRenderer {
   /// Dahao beads are roughly this wide.
   static const double beadWidthMm = 1.3;
 
-  final Map<int, ui.Picture> _chunks = {};
-  StitchRenderStyle? _cachedStyle;
-  double? _cachedWidthMm;
-
   int get length => design.stitches.length;
 
-  /// Thread width for a given on-screen scale: real width when zoomed in,
-  /// never thinner than ~1 physical pixel so the design does not fade out.
+  /// Thread width for a given scale: real width when zoomed in, never
+  /// thinner than ~1 pixel so the design does not fade out.
   static double strokeWidthFor(double pixelsPerMm) =>
       max(threadWidthMm, 1.0 / max(pixelsPerMm, 1e-6));
 
-  /// Paints stitches `[0, limit)` onto [canvas], which must already be in
-  /// millimetre space. [pixelsPerMm] is the final on-screen scale.
-  void paint(
+  /// Paints needle positions `[from, to)` onto [canvas], which must already
+  /// be in millimetre space, at [pixelsPerMm] output pixels per millimetre.
+  void paintRange(
     Canvas canvas, {
+    required int from,
+    required int to,
     required StitchRenderStyle style,
     required double pixelsPerMm,
-    int? limit,
-  }) {
-    final end = min(limit ?? length, length);
-    final widthMm = _bucketWidth(strokeWidthFor(pixelsPerMm));
-    if (style != _cachedStyle || widthMm != _cachedWidthMm) {
-      dispose();
-      _cachedStyle = style;
-      _cachedWidthMm = widthMm;
-    }
-
-    final fullChunks = end ~/ chunkSize;
-    for (var c = 0; c < fullChunks; c++) {
-      final picture = _chunks.putIfAbsent(c, () {
-        final recorder = ui.PictureRecorder();
-        _paintRange(Canvas(recorder), c * chunkSize, (c + 1) * chunkSize,
-            style, widthMm);
-        return recorder.endRecording();
-      });
-      canvas.drawPicture(picture);
-    }
-    if (end > fullChunks * chunkSize) {
-      _paintRange(canvas, fullChunks * chunkSize, end, style, widthMm);
-    }
-  }
+  }) =>
+      _paintRange(canvas, max(0, from), min(to, length), style,
+          strokeWidthFor(pixelsPerMm));
 
   /// Renders the whole design to PNG with [longSidePx] on the longer side.
   Future<Uint8List> renderPng({
@@ -119,20 +93,6 @@ class StitchRenderer {
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     return data!.buffer.asUint8List();
-  }
-
-  void dispose() {
-    for (final p in _chunks.values) {
-      p.dispose();
-    }
-    _chunks.clear();
-  }
-
-  // Coarse buckets so chunks are re-recorded only on meaningful zoom changes.
-  static double _bucketWidth(double w) {
-    if (w <= threadWidthMm) return threadWidthMm;
-    final step = log(w / threadWidthMm) / log(1.6);
-    return threadWidthMm * pow(1.6, step.ceil());
   }
 
   void _paintRange(

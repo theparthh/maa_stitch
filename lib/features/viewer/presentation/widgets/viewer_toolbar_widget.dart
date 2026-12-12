@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
 import 'package:maa_design_stitch_viewer/app/models/models.dart';
+import 'package:maa_design_stitch_viewer/features/viewer/presentation/widgets/stitch_playback_controls_widget.dart';
 
 class ViewerToolbarWidget extends StatelessWidget {
   const ViewerToolbarWidget({
@@ -18,8 +19,8 @@ class ViewerToolbarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSize.size16,
-        vertical: AppSize.size12,
+        horizontal: AppSize.size8,
+        vertical: AppSize.size8,
       ),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -78,17 +79,28 @@ class ViewerToolbarWidget extends StatelessWidget {
                       AppGaps.gap8,
                       Flexible(
                         child: Text(
-                          '${design.totalStitches} stitches · '
-                          '${design.widthMm.toStringAsFixed(0)}×'
+                          '${design.widthMm.toStringAsFixed(0)} × '
                           '${design.heightMm.toStringAsFixed(0)} mm',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySmall.copyWith(
                             color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ],
+                  ),
+                  AppGaps.gap2,
+                  Text(
+                    '${formatCount(design.totalStitches)} stitches · '
+                    '${design.threads.length} '
+                    '${design.threads.length == 1 ? 'colour' : 'colours'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),

@@ -81,6 +81,22 @@ class OtpVerificationBloc
     OtpSubmitted event,
     Emitter<OtpVerificationState> emit,
   ) async {
+    // Auto-submit and the button can both fire; verify only once.
+    if (_submitting || state is OtpVerificationSuccess) return;
+    _submitting = true;
+    try {
+      await _verify(event, emit);
+    } finally {
+      _submitting = false;
+    }
+  }
+
+  bool _submitting = false;
+
+  Future<void> _verify(
+    OtpSubmitted event,
+    Emitter<OtpVerificationState> emit,
+  ) async {
     if (event.otp.length != 6) {
       emit(
         OtpVerificationFailure(

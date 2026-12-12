@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter/material.dart';
@@ -34,6 +35,24 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
   double _playhead = 0;
   bool _exporting = false;
   Size _viewportSize = Size.zero;
+
+  /// _stitchesBefore[i] = real stitches among the first i needle positions.
+  Int32List _stitchesBefore = Int32List(1);
+  List<StitchPoint>? _countedStitches;
+
+  int _stitchesDone(EmbroideryDesign design, int step) {
+    if (!identical(_countedStitches, design.stitches)) {
+      final points = design.stitches;
+      final prefix = Int32List(points.length + 1);
+      for (var i = 0; i < points.length; i++) {
+        prefix[i + 1] =
+            prefix[i] + (points[i].type == StitchType.normal ? 1 : 0);
+      }
+      _stitchesBefore = prefix;
+      _countedStitches = points;
+    }
+    return _stitchesBefore[step.clamp(0, _stitchesBefore.length - 1)];
+  }
 
   @override
   void initState() {
@@ -166,11 +185,17 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
           b is ViewerLoaded &&
           (a is! ViewerLoaded || a.isPlaying != b.isPlaying),
       listener: (context, state) => _syncTicker(state as ViewerLoaded),
+      // Playback moves the needle ~60×/s. Only the canvas and the controls
+      // follow it (see _PlaybackBuilder); the rest of the screen stays put.
+      buildWhen: (a, b) =>
+          a is! ViewerLoaded ||
+          b is! ViewerLoaded ||
+          a.copyWith(currentStitchStep: b.currentStitchStep) != b,
       builder: (context, state) {
         return PopScope(
           // System back on a root viewer would close the app; route it
           // through _goBack instead.
-          canPop: AppRouteHandler.route.canPop(),
+          canPop: Navigator.maybeOf(context)?.canPop() ?? false,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _goBack();
           },
@@ -245,12 +270,15 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
               children: [
                 Positioned.fill(
                   child: isStitchView
-                      ? StitchCanvasWidget(
-                          design: design,
-                          style: _styleFor(s),
-                          showGrid: s.showGrid,
-                          currentStitchStep: s.currentStitchStep,
-                          transformationController: _transformationController,
+                      ? _PlaybackBuilder(
+                          builder: (s) => StitchCanvasWidget(
+                            design: s.design,
+                            style: _styleFor(s),
+                            showGrid: s.showGrid,
+                            currentStitchStep: s.currentStitchStep,
+                            isPlaying: s.isPlaying,
+                            transformationController: _transformationController,
+                          ),
                         )
                       : EmbPreviewWidget(
                           design: design,
@@ -304,19 +332,24 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
                         onTap: () => bloc.add(const ToggleGridEvent()),
                       ),
                       Expanded(
-                        child: StitchPlaybackControlsWidget(
-                          totalStitches: design.stitches.length,
-                          currentStep: s.currentStitchStep,
-                          isPlaying: s.isPlaying,
-                          speed: s.playbackSpeed,
-                          onPlayToggle: () =>
-                              bloc.add(const TogglePlaybackEvent()),
-                          onStepChanged: (step) {
-                            _playhead = step.toDouble();
-                            bloc.add(UpdatePlaybackStepEvent(step));
-                          },
-                          onSpeedChanged: (v) =>
-                              bloc.add(SetPlaybackSpeedEvent(v)),
+                        child: _PlaybackBuilder(
+                          builder: (s) => StitchPlaybackControlsWidget(
+                            totalSteps: s.design.stitches.length,
+                            currentStep: s.currentStitchStep,
+                            stitchesDone:
+                                _stitchesDone(s.design, s.currentStitchStep),
+                            totalStitches: s.design.totalStitches,
+                            isPlaying: s.isPlaying,
+                            speed: s.playbackSpeed,
+                            onPlayToggle: () =>
+                                bloc.add(const TogglePlaybackEvent()),
+                            onStepChanged: (step) {
+                              _playhead = step.toDouble();
+                              bloc.add(UpdatePlaybackStepEvent(step));
+                            },
+                            onSpeedChanged: (v) =>
+                                bloc.add(SetPlaybackSpeedEvent(v)),
+                          ),
                         ),
                       ),
                     ],
@@ -328,6 +361,22 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Rebuilds [builder] for every loaded state, including playback steps that
+/// the screen-level builder deliberately skips.
+class _PlaybackBuilder extends StatelessWidget {
+  const _PlaybackBuilder({required this.builder});
+
+  final Widget Function(ViewerLoaded state) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ViewerBloc, ViewerState>(
+      buildWhen: (_, b) => b is ViewerLoaded,
+      builder: (context, state) => builder(state as ViewerLoaded),
     );
   }
 }
@@ -386,32 +435,54 @@ class _ZoomButtons extends StatelessWidget {
   }
 }
 
-class _NoticeBanner extends StatelessWidget {
+class _NoticeBanner extends StatefulWidget {
   const _NoticeBanner({required this.text});
 
   final String text;
 
   @override
+  State<_NoticeBanner> createState() => _NoticeBannerState();
+}
+
+/// Two lines by default so it does not eat the phone screen; tap to read all.
+class _NoticeBannerState extends State<_NoticeBanner> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSize.size16, vertical: AppSize.size10),
+    return Material(
       color: AppColors.primaryLight,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline_rounded,
-              size: AppSize.size18, color: AppColors.primary),
-          AppGaps.gap8,
-          Expanded(
-            child: Text(
-              text,
-              style: AppTextStyles.caption
-                  .copyWith(color: AppColors.textSecondary),
-            ),
+      child: InkWell(
+        onTap: () => setState(() => _expanded = !_expanded),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSize.size16, vertical: AppSize.size10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline_rounded,
+                  size: AppSize.size18, color: AppColors.primary),
+              AppGaps.gap8,
+              Expanded(
+                child: Text(
+                  widget.text,
+                  maxLines: _expanded ? null : 2,
+                  overflow: _expanded ? null : TextOverflow.ellipsis,
+                  style: AppTextStyles.caption
+                      .copyWith(color: AppColors.textSecondary),
+                ),
+              ),
+              AppGaps.gap4,
+              Icon(
+                _expanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                size: AppSize.size18,
+                color: AppColors.primary,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

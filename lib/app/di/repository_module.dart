@@ -2,7 +2,6 @@ import 'package:get_it/get_it.dart';
 import 'package:maa_design_stitch_viewer/app/services/services.dart';
 import 'package:maa_design_stitch_viewer/features/auth/auth.dart';
 import 'package:maa_design_stitch_viewer/features/home/home.dart';
-import 'package:maa_design_stitch_viewer/features/reference_files/reference_files.dart';
 import 'package:maa_design_stitch_viewer/features/splash/splash.dart';
 import 'package:maa_design_stitch_viewer/features/viewer/viewer.dart';
 
@@ -32,9 +31,5 @@ void registerRepositories(GetIt getIt) {
       stitchParserService: getIt<StitchParserService>(),
       threadColorStore: getIt<ThreadColorStore>(),
     ),
-  );
-
-  getIt.registerLazySingleton<ReferenceFilesRepository>(
-    () => ReferenceFilesRepositoryImpl(),
   );
 }

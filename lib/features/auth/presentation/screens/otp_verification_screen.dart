@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:maa_design_stitch_viewer/app/core/theme/theme.dart';
 import 'package:maa_design_stitch_viewer/app/di/injection.dart';
 import 'package:maa_design_stitch_viewer/app/router/app_route_handler.dart';
-import 'package:maa_design_stitch_viewer/app/router/app_router.dart';
 import 'package:maa_design_stitch_viewer/features/auth/presentation/bloc/bloc.dart';
 import 'package:maa_design_stitch_viewer/features/auth/presentation/widgets/widgets.dart';
 
@@ -244,8 +243,8 @@ class _OtpVerificationContentState extends State<_OtpVerificationContent>
                     ),
                   ),
                 );
-                // Clear navigation stack and enter Home screen
-                AppRouteHandler.route.replaceAll([const HomeRoute()]);
+                // Home, plus the viewer if a file was opened while logged out.
+                AppRouteHandler.onLoggedIn();
               }
             },
             builder: (context, state) {
@@ -319,6 +318,15 @@ class _OtpVerificationContentState extends State<_OtpVerificationContent>
                                       context
                                           .read<OtpVerificationBloc>()
                                           .add(OtpInputChanged(val));
+                                    },
+                                    // Verify as soon as the 6th digit lands.
+                                    onCompleted: (val) {
+                                      context.read<OtpVerificationBloc>().add(
+                                            OtpSubmitted(
+                                              phoneNumber: widget.phoneNumber,
+                                              otp: val,
+                                            ),
+                                          );
                                     },
                                   ),
                                 ),

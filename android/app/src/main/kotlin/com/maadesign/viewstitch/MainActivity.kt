@@ -2,6 +2,7 @@ package com.maadesign.viewstitch
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
@@ -27,7 +28,7 @@ class MainActivity : FlutterActivity() {
         methodChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "getInitialFile" -> {
-                    copyInBackground(intent?.data) { path -> result.success(path) }
+                    copyInBackground(fileUriFrom(intent)) { path -> result.success(path) }
                 }
                 else -> result.notImplemented()
             }
@@ -37,11 +38,25 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        copyInBackground(intent.data) { path ->
+        copyInBackground(fileUriFrom(intent)) { path ->
             if (path != null) {
                 methodChannel?.invokeMethod("onFileOpened", path)
             }
         }
+    }
+
+    /** "Open with" puts the file in data; "Share" puts it in EXTRA_STREAM. */
+    private fun fileUriFrom(intent: Intent?): Uri? {
+        if (intent == null) return null
+        if (intent.action == Intent.ACTION_SEND) {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+        }
+        return intent.data
     }
 
     /** Copies [uri] off the UI thread (large attachments would ANR) and

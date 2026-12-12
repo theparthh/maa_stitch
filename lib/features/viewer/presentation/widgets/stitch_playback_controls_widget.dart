@@ -6,8 +6,10 @@ import 'package:maa_design_stitch_viewer/app/core/core.dart';
 class StitchPlaybackControlsWidget extends StatelessWidget {
   const StitchPlaybackControlsWidget({
     super.key,
-    required this.totalStitches,
+    required this.totalSteps,
     required this.currentStep,
+    required this.stitchesDone,
+    required this.totalStitches,
     required this.isPlaying,
     required this.speed,
     required this.onPlayToggle,
@@ -15,8 +17,14 @@ class StitchPlaybackControlsWidget extends StatelessWidget {
     required this.onSpeedChanged,
   });
 
-  final int totalStitches;
+  /// Needle positions (stitches + jumps); drives the slider.
+  final int totalSteps;
   final int currentStep;
+
+  /// Real stitches sewn so far / in total; shown as the label so it matches
+  /// the count in the header.
+  final int stitchesDone;
+  final int totalStitches;
   final bool isPlaying;
   final double speed;
   final VoidCallback onPlayToggle;
@@ -27,7 +35,7 @@ class StitchPlaybackControlsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = totalStitches > 0 ? totalStitches.toDouble() : 1.0;
+    final max = totalSteps > 0 ? totalSteps.toDouble() : 1.0;
     return Row(
       children: [
         IconButton(
@@ -52,8 +60,8 @@ class StitchPlaybackControlsWidget extends StatelessWidget {
                   thumbColor: AppColors.primary,
                   overlayColor: AppColors.primary.withValues(alpha: 0.15),
                   trackHeight: AppSize.size4,
-                  overlayShape:
-                      const RoundSliderOverlayShape(overlayRadius: AppSize.size14),
+                  overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: AppSize.size14),
                 ),
                 child: Slider(
                   value: currentStep.toDouble().clamp(0, max),
@@ -62,7 +70,7 @@ class StitchPlaybackControlsWidget extends StatelessWidget {
                 ),
               ),
               Text(
-                '$currentStep / $totalStitches',
+                '${formatCount(stitchesDone)} / ${formatCount(totalStitches)}',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textSecondary,
                   fontSize: AppFontSize.fontSize10,
@@ -106,3 +114,7 @@ class StitchPlaybackControlsWidget extends StatelessWidget {
     );
   }
 }
+
+/// 39337 → "39,337".
+String formatCount(int n) =>
+    n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');

@@ -1,9 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:maa_design_stitch_viewer/app/services/file_type_detector.dart';
 import 'package:maa_design_stitch_viewer/features/auth/auth.dart';
 import 'package:maa_design_stitch_viewer/features/home/home.dart';
-import 'package:maa_design_stitch_viewer/features/reference_files/reference_files.dart';
 import 'package:maa_design_stitch_viewer/features/splash/splash.dart';
 import 'package:maa_design_stitch_viewer/features/viewer/viewer.dart';
 
@@ -49,24 +47,6 @@ class AppRouter extends RootStackRouter {
           page: ViewerRoute.page,
           path: '/viewer',
           transitionsBuilder: TransitionsBuilders.fadeIn,
-          duration: const Duration(milliseconds: 300),
-        ),
-        CustomRoute(
-          page: FolderBrowserRoute.page,
-          path: '/reference-files',
-          transitionsBuilder: TransitionsBuilders.slideLeft,
-          duration: const Duration(milliseconds: 300),
-        ),
-        CustomRoute(
-          page: ImageViewerRoute.page,
-          path: '/image-viewer',
-          transitionsBuilder: TransitionsBuilders.fadeIn,
-          duration: const Duration(milliseconds: 250),
-        ),
-        CustomRoute(
-          page: FilePreviewRoute.page,
-          path: '/file-preview',
-          transitionsBuilder: TransitionsBuilders.slideLeft,
           duration: const Duration(milliseconds: 300),
         ),
         RedirectRoute(path: '*', redirectTo: '/'),
