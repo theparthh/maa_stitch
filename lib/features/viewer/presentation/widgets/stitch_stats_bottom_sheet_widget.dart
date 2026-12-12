@@ -12,7 +12,7 @@ class StitchStatsBottomSheetWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEmb = design.renderMode == DesignRenderMode.previewOnly;
+    final isEmb = design.renderMode == DesignRenderMode.infoOnly;
     final entries = ThreadPaletteBarWidget.uniqueEntries(design.threads);
     final stats = <(String, String, IconData)>[
       ('Format', design.formatName, Icons.description_outlined),

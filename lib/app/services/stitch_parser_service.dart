@@ -25,7 +25,6 @@ class StitchParserService {
     }
     final bytes = await file.readAsBytes();
     final fileName = filePath.split(Platform.pathSeparator).last;
-    final companion = await _findCompanionImage(file);
 
     // Decoding a 10 MB DHP takes long enough to drop frames; keep it off the
     // UI isolate.
@@ -33,7 +32,6 @@ class StitchParserService {
           bytes,
           fileName: fileName,
           filePath: filePath,
-          companionImagePath: companion,
         ));
   }
 
@@ -42,7 +40,6 @@ class StitchParserService {
     Uint8List bytes, {
     required String fileName,
     required String filePath,
-    String? companionImagePath,
   }) {
     if (bytes.isEmpty) {
       throw const EmbroideryDecodeException('The file is empty.');
@@ -53,10 +50,7 @@ class StitchParserService {
       case EmbroideryFormat.dhp:
         return DhpDecoder.decode(bytes, fileName: fileName, filePath: filePath);
       case EmbroideryFormat.emb:
-        return EmbReader.read(bytes,
-            fileName: fileName,
-            filePath: filePath,
-            companionImagePath: companionImagePath);
+        return EmbReader.read(bytes, fileName: fileName, filePath: filePath);
       case EmbroideryFormat.unknown:
         throw EmbroideryDecodeException(
             '"$fileName" is not a supported embroidery file. '
@@ -79,17 +73,4 @@ class StitchParserService {
     return EmbroideryFormat.unknown;
   }
 
-  /// A same-name image beside the file, e.g. `670.jpg` for `670.EMB`.
-  /// Only exact name matches are used — never guessed by folder position.
-  Future<String?> _findCompanionImage(File file) async {
-    final name = file.uri.pathSegments.last;
-    final dot = name.lastIndexOf('.');
-    if (dot <= 0) return null;
-    final stem = name.substring(0, dot);
-    for (final ext in const ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG']) {
-      final candidate = File('${file.parent.path}${Platform.pathSeparator}$stem.$ext');
-      if (await candidate.exists()) return candidate.path;
-    }
-    return null;
-  }
 }

@@ -1,4 +1,4 @@
-export 'emb_preview_widget.dart';
+export 'emb_info_widget.dart';
 export 'icon_button_toggle_widget.dart';
 export 'stat_item_widget.dart';
 export 'stitch_canvas_widget.dart';

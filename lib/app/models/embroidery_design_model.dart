@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:maa_design_stitch_viewer/app/models/stitch_point_model.dart';
@@ -9,9 +8,9 @@ enum DesignRenderMode {
   /// Real decoded needle positions are available (DST, DHP).
   stitches,
 
-  /// Only an embedded preview image is available (EMB: Wilcom encrypts the
-  /// stitch data, so only the TrueView thumbnail + metadata can be read).
-  previewOnly,
+  /// Only the design facts can be read (EMB: Wilcom encrypts the stitch
+  /// data, so size, stitch count and threads are known but not the paths).
+  infoOnly,
 }
 
 class EmbroideryDesign extends Equatable {
@@ -35,8 +34,6 @@ class EmbroideryDesign extends Equatable {
     required this.lastOpened,
     this.description,
     this.notes = const [],
-    this.previewImageBytes,
-    this.previewImagePath,
   });
 
   final String id;
@@ -53,7 +50,7 @@ class EmbroideryDesign extends Equatable {
   final double widthMm;
   final double heightMm;
 
-  /// Bounding box of [stitches] in millimetres (empty for preview-only).
+  /// Bounding box of [stitches] in millimetres (empty for info-only).
   final Rect bounds;
 
   /// Colour entries (needles / devices / DST colour blocks). Stitches refer
@@ -65,17 +62,13 @@ class EmbroideryDesign extends Equatable {
 
   /// Human-readable caveats shown in the viewer (e.g. EMB limitations).
   final List<String> notes;
-  final Uint8List? previewImageBytes;
-
-  /// Optional same-name image next to the file (e.g. `670.jpg` for `670.EMB`).
-  final String? previewImagePath;
 
   bool get hasStitches => stitches.isNotEmpty;
 
   /// Colours in block order, convenient for painters.
   List<Color> get threadColors => [for (final t in threads) t.color];
 
-  // `stitches` and `previewImageBytes` are compared by identity: comparing
+  // `stitches` is compared by identity: comparing
   // 50k points element-by-element on every bloc emit froze playback.
   @override
   List<Object?> get props => [
@@ -88,8 +81,6 @@ class EmbroideryDesign extends Equatable {
         heightMm,
         threads,
         identityHashCode(stitches),
-        identityHashCode(previewImageBytes),
-        previewImagePath,
       ];
 
   EmbroideryDesign copyWith({
@@ -116,8 +107,6 @@ class EmbroideryDesign extends Equatable {
       lastOpened: lastOpened ?? this.lastOpened,
       description: description,
       notes: notes,
-      previewImageBytes: previewImageBytes,
-      previewImagePath: previewImagePath,
     );
   }
 }

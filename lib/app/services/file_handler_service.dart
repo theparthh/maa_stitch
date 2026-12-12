@@ -5,14 +5,15 @@ import 'package:path_provider/path_provider.dart';
 
 class FileHandlerService {
   /// Open device file picker for embroidery extensions (.dst, .emb, .dhp).
-  Future<String?> pickEmbroideryFile() async {
-    try {
+  Future<String?> pickEmbroideryFile() =>
       // FileType.any: Android cannot filter .DHP/.EMB by MIME type, so a
       // custom filter would grey them out. Unsupported files get a clear
       // error from the parser instead.
-      final picked = await FilePicker.pickFile(
-        type: FileType.any,
-      );
+      _pickLocal(FileType.any);
+
+  Future<String?> _pickLocal(FileType type) async {
+    try {
+      final picked = await FilePicker.pickFile(type: type);
 
       if (picked == null) return null;
 

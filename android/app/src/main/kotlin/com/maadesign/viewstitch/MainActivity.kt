@@ -1,11 +1,13 @@
 package com.maadesign.viewstitch
 
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +32,10 @@ class MainActivity : FlutterActivity() {
                 "getInitialFile" -> {
                     copyInBackground(fileUriFrom(intent)) { path -> result.success(path) }
                 }
+                "openWithOtherApp" -> {
+                    val path = call.arguments as? String
+                    result.success(path != null && openWithOtherApp(path))
+                }
                 else -> result.notImplemented()
             }
         }
@@ -42,6 +48,38 @@ class MainActivity : FlutterActivity() {
             if (path != null) {
                 methodChannel?.invokeMethod("onFileOpened", path)
             }
+        }
+    }
+
+    /** Shows Android's chooser so another installed app (e.g. a Wilcom
+     *  viewer) can open [path]. View Stitch itself is left out of the list.
+     *  Returns false when no other app can take the file. */
+    private fun openWithOtherApp(path: String): Boolean {
+        return try {
+            val source = File(path)
+            if (!source.isFile) return false
+            val outDir = File(cacheDir, "shared_out").apply { mkdirs() }
+            val copy = File(outDir, source.name)
+            if (copy.canonicalPath != source.canonicalPath) source.copyTo(copy, overwrite = true)
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", copy)
+            val view = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/octet-stream")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val others = packageManager.queryIntentActivities(view, 0)
+                .filter { it.activityInfo.packageName != packageName }
+            if (others.isEmpty()) return false
+            val chooser = Intent.createChooser(view, "Open ${source.name} with").apply {
+                putExtra(
+                    Intent.EXTRA_EXCLUDE_COMPONENTS,
+                    arrayOf(ComponentName(this@MainActivity, MainActivity::class.java))
+                )
+            }
+            startActivity(chooser)
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
         }
     }
 

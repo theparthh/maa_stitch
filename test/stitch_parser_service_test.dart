@@ -96,9 +96,9 @@ void main() {
   });
 
   group('EMB', () {
-    test('670 reads real metadata, threads and TrueView preview', () {
+    test('670 reads real metadata and threads', () {
       final d = decode('EMB/670.EMB');
-      expect(d.renderMode, DesignRenderMode.previewOnly);
+      expect(d.renderMode, DesignRenderMode.infoOnly);
       expect(d.totalStitches, 52216);
       expect(d.sequinCount, 633);
       expect(d.trimCount, 16);
@@ -108,8 +108,7 @@ void main() {
       expect(d.threads.first.color.toARGB32(), 0xFF996633);
       expect(d.threads.map((t) => t.label).toSet(),
           {'Brown', 'Yellow', 'Dark Green'});
-      // 256x256 JPEG
-      expect(d.previewImageBytes!.sublist(0, 3), [0xFF, 0xD8, 0xFF]);
+      expect(d.stitches, isEmpty);
     });
 
     test('each EMB reports its own numbers (not a shared template)', () {

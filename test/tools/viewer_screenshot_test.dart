@@ -11,8 +11,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:maa_design_stitch_viewer/app/di/injection.dart';
 import 'package:maa_design_stitch_viewer/app/models/models.dart';
-import 'package:maa_design_stitch_viewer/app/services/stitch_parser_service.dart';
+import 'package:maa_design_stitch_viewer/app/services/services.dart';
 import 'package:maa_design_stitch_viewer/features/viewer/viewer.dart';
 
 class _FileRepository implements ViewerRepository {
@@ -43,14 +44,19 @@ void main() {
           const MethodChannel('plugins.flutter.io/path_provider'),
           (_) async => Directory.systemTemp.path,
         );
+    getIt.registerSingleton(NativeFileService());
   });
 
-  for (final path in [
-    'DST/14501.DST',
-    'DHP/11011.DHP',
-    'EMB/670.EMB',
+  for (final (path, selectKey) in [
+    ('DST/14501.DST', null),
+    ('DHP/11011.DHP', null),
+    ('DHP/11011.DHP', 1),
+    ('EMB/670.EMB', null),
+    ('EMB/721.EMB', null),
   ]) {
-    testWidgets('viewer shows $path', skip: outDir == null, (tester) async {
+    testWidgets(
+        'viewer shows $path${selectKey == null ? '' : ' (colour $selectKey)'}',
+        skip: outDir == null, (tester) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -75,7 +81,8 @@ void main() {
         key: boundaryKey,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          home: BlocProvider.value(value: bloc, child: const ViewerViewWidget()),
+          home:
+              BlocProvider.value(value: bloc, child: const ViewerViewWidget()),
         ),
       ));
       await tester.pump(const Duration(milliseconds: 100));
@@ -83,25 +90,25 @@ void main() {
       final design = (bloc.state as ViewerLoaded).design;
       if (design.renderMode == DesignRenderMode.stitches) {
         expect(find.byType(StitchCanvasWidget), findsOneWidget);
-        expect(find.byType(StitchPlaybackControlsWidget), findsOneWidget);
+        expect(find.byType(StitchPlaybackControlsWidget), findsNothing); // hidden for now
       } else {
-        expect(find.byType(EmbPreviewWidget), findsOneWidget);
+        expect(find.byType(EmbInfoWidget), findsOneWidget);
       }
       expect(find.byType(ThreadPaletteBarWidget), findsOneWidget);
 
-      // Image decoding (EMB preview) also needs the real clock.
-      if (design.previewImageBytes != null) {
-        await tester.runAsync(() => precacheImage(
-            MemoryImage(design.previewImageBytes!),
-            tester.element(find.byType(EmbPreviewWidget))));
+      if (selectKey != null) {
+        bloc.add(SelectThreadColorEvent(selectKey));
+        await tester.pump();
         await tester.pump();
       }
+
       await tester.runAsync(() async {
         final boundary = boundaryKey.currentContext!.findRenderObject()!
             as RenderRepaintBoundary;
         final image = await boundary.toImage(pixelRatio: 2);
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('$outDir/screen_${path.split('/').last}.png')
+        final tag = selectKey == null ? '' : '_sel$selectKey';
+        File('$outDir/screen_${path.split('/').last}$tag.png')
             .writeAsBytesSync(bytes!.buffer.asUint8List());
       });
       // Awaiting close() stalls under the test's fake-async clock.

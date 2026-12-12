@@ -1,4 +1,3 @@
-import 'dart:io' show zlib;
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui';
@@ -10,10 +9,10 @@ import 'package:maa_design_stitch_viewer/app/services/embroidery/ole_compound_fi
 /// Wilcom `.EMB` (an OLE compound file).
 ///
 /// The stitch/object data (`DesignDocument` stream) is encrypted by Wilcom
-/// and cannot be decoded without Wilcom software. What *is* readable:
-/// * `WilcomDesignInformationDDD` — an OLE property set with the real stitch
-///   count, trims, size, sequins and the thread list (names + RGB colours).
-/// * `TRUEVIEW_ICON` — a zlib-compressed 256×256 JPEG TrueView preview.
+/// with a per-file key and cannot be decoded without Wilcom software. What
+/// *is* readable is `WilcomDesignInformationDDD`, an OLE property set with
+/// the real stitch count, trims, size, sequins and the thread list (names +
+/// RGB colours).
 abstract class EmbReader {
   static const _infoStream = '\u0005WilcomDesignInformationDDD';
 
@@ -21,7 +20,6 @@ abstract class EmbReader {
     Uint8List bytes, {
     required String fileName,
     required String filePath,
-    String? companionImagePath,
   }) {
     final OleCompoundFile ole;
     try {
@@ -32,11 +30,9 @@ abstract class EmbReader {
     }
 
     final info = _readPropertySet(ole.stream(_infoStream));
-    final preview = _inflateAfterHeader(ole.stream('TRUEVIEW_ICON')) ??
-        _inflateAfterHeader(ole.stream('DESIGN_ICON'));
-    if (info.isEmpty && preview == null) {
+    if (info.isEmpty) {
       throw const EmbroideryDecodeException(
-          'Could not read this EMB file (no design information or preview).');
+          'Could not read this EMB file (no design information found).');
     }
 
     int intOf(String key) => (info[key] is num) ? (info[key] as num).round() : 0;
@@ -51,7 +47,7 @@ abstract class EmbReader {
       filePath: filePath,
       extension: 'emb',
       formatName: 'Wilcom EMB',
-      renderMode: DesignRenderMode.previewOnly,
+      renderMode: DesignRenderMode.infoOnly,
       totalStitches: intOf('number of stitches'),
       colorChangeCount: intOf('number of colour changes'),
       jumpCount: 0,
@@ -66,29 +62,7 @@ abstract class EmbReader {
       description: info['embroidery machine name'] is String
           ? 'Machine format: ${info['embroidery machine name']}'
           : null,
-      notes: [
-        'Wilcom encrypts the stitch data inside EMB files, so no app other '
-            'than Wilcom can draw the real stitches. Showing the preview '
-            'image stored in the file, with the real stitch count, size and '
-            'thread list.',
-        'For a full HD stitch view, export the design from Wilcom as DST '
-            '(File → Export Machine File) and open that.',
-      ],
-      previewImageBytes: preview,
-      previewImagePath: companionImagePath,
     );
-  }
-
-  /// Stream payloads start with a 4-byte length, then zlib data.
-  static Uint8List? _inflateAfterHeader(Uint8List? data) {
-    if (data == null || data.length < 6) return null;
-    for (final offset in const [4, 0, 8]) {
-      if (offset + 2 > data.length || data[offset] != 0x78) continue;
-      try {
-        return Uint8List.fromList(zlib.decode(data.sublist(offset)));
-      } catch (_) {}
-    }
-    return null;
   }
 
   /// `threads` is tab-separated rows:

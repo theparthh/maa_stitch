@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+// import 'dart:typed_data'; // PLAYBACK HIDDEN
 
 import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter/material.dart';
@@ -36,23 +36,24 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
   bool _exporting = false;
   Size _viewportSize = Size.zero;
 
-  /// _stitchesBefore[i] = real stitches among the first i needle positions.
-  Int32List _stitchesBefore = Int32List(1);
-  List<StitchPoint>? _countedStitches;
+  // PLAYBACK HIDDEN: only the playback controls used this counter.
+  // /// _stitchesBefore[i] = real stitches among the first i needle positions.
+  // Int32List _stitchesBefore = Int32List(1);
+  // List<StitchPoint>? _countedStitches;
 
-  int _stitchesDone(EmbroideryDesign design, int step) {
-    if (!identical(_countedStitches, design.stitches)) {
-      final points = design.stitches;
-      final prefix = Int32List(points.length + 1);
-      for (var i = 0; i < points.length; i++) {
-        prefix[i + 1] =
-            prefix[i] + (points[i].type == StitchType.normal ? 1 : 0);
-      }
-      _stitchesBefore = prefix;
-      _countedStitches = points;
-    }
-    return _stitchesBefore[step.clamp(0, _stitchesBefore.length - 1)];
-  }
+  // int _stitchesDone(EmbroideryDesign design, int step) {
+  //   if (!identical(_countedStitches, design.stitches)) {
+  //     final points = design.stitches;
+  //     final prefix = Int32List(points.length + 1);
+  //     for (var i = 0; i < points.length; i++) {
+  //       prefix[i + 1] =
+  //           prefix[i] + (points[i].type == StitchType.normal ? 1 : 0);
+  //     }
+  //     _stitchesBefore = prefix;
+  //     _countedStitches = points;
+  //   }
+  //   return _stitchesBefore[step.clamp(0, _stitchesBefore.length - 1)];
+  // }
 
   @override
   void initState() {
@@ -280,20 +281,18 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
                             transformationController: _transformationController,
                           ),
                         )
-                      : EmbPreviewWidget(
-                          design: design,
-                          transformationController: _transformationController,
-                        ),
+                      : EmbInfoWidget(design: design),
                 ),
-                Positioned(
-                  right: AppSize.size16,
-                  bottom: AppSize.size16,
-                  child: _ZoomButtons(
-                    onZoomIn: () => _zoom(1.5),
-                    onZoomOut: () => _zoom(1 / 1.5),
-                    onReset: _resetZoom,
+                if (isStitchView)
+                  Positioned(
+                    right: AppSize.size16,
+                    bottom: AppSize.size16,
+                    child: _ZoomButtons(
+                      onZoomIn: () => _zoom(1.5),
+                      onZoomOut: () => _zoom(1 / 1.5),
+                      onReset: _resetZoom,
+                    ),
                   ),
-                ),
               ],
             );
           }),
@@ -312,7 +311,11 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
                 ThreadPaletteBarWidget(
                   threads: design.threads,
                   selectedColorKey: s.selectedColorKey,
-                  onSelect: (key) => bloc.add(SelectThreadColorEvent(key)),
+                  // The EMB preview is a picture: colours cannot be isolated.
+                  onSelect: isStitchView
+                      ? (key) => bloc.add(SelectThreadColorEvent(key))
+                      : null,
+                  onShowAll: () => bloc.add(const SelectThreadColorEvent(null)),
                   onEdit: isStitchView ? _editThread : null,
                 ),
                 if (isStitchView) ...[
@@ -331,27 +334,29 @@ class _ViewerViewWidgetState extends State<ViewerViewWidget>
                         tooltip: '10 mm grid',
                         onTap: () => bloc.add(const ToggleGridEvent()),
                       ),
-                      Expanded(
-                        child: _PlaybackBuilder(
-                          builder: (s) => StitchPlaybackControlsWidget(
-                            totalSteps: s.design.stitches.length,
-                            currentStep: s.currentStitchStep,
-                            stitchesDone:
-                                _stitchesDone(s.design, s.currentStitchStep),
-                            totalStitches: s.design.totalStitches,
-                            isPlaying: s.isPlaying,
-                            speed: s.playbackSpeed,
-                            onPlayToggle: () =>
-                                bloc.add(const TogglePlaybackEvent()),
-                            onStepChanged: (step) {
-                              _playhead = step.toDouble();
-                              bloc.add(UpdatePlaybackStepEvent(step));
-                            },
-                            onSpeedChanged: (v) =>
-                                bloc.add(SetPlaybackSpeedEvent(v)),
-                          ),
-                        ),
-                      ),
+                      // PLAYBACK HIDDEN: not needed for now. Uncomment this
+                      // block (and _stitchesDone above) to bring it back.
+                      // Expanded(
+                      //   child: _PlaybackBuilder(
+                      //     builder: (s) => StitchPlaybackControlsWidget(
+                      //       totalSteps: s.design.stitches.length,
+                      //       currentStep: s.currentStitchStep,
+                      //       stitchesDone:
+                      //           _stitchesDone(s.design, s.currentStitchStep),
+                      //       totalStitches: s.design.totalStitches,
+                      //       isPlaying: s.isPlaying,
+                      //       speed: s.playbackSpeed,
+                      //       onPlayToggle: () =>
+                      //           bloc.add(const TogglePlaybackEvent()),
+                      //       onStepChanged: (step) {
+                      //         _playhead = step.toDouble();
+                      //         bloc.add(UpdatePlaybackStepEvent(step));
+                      //       },
+                      //       onSpeedChanged: (v) =>
+                      //           bloc.add(SetPlaybackSpeedEvent(v)),
+                      //     ),
+                      //   ),
+                      // ),
                     ],
                   ),
                 ] else

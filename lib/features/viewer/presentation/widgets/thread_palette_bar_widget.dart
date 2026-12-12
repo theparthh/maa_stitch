@@ -2,20 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:maa_design_stitch_viewer/app/core/core.dart';
 import 'package:maa_design_stitch_viewer/app/models/models.dart';
 
-/// Horizontal list of the design's colours. Tap isolates a colour,
-/// long-press (or the edit badge) opens the colour editor.
+/// Horizontal list of the design's colours. Tap isolates a colour (tap it
+/// again, or "All", to see every colour); long-press or the edit badge opens
+/// the colour editor.
 class ThreadPaletteBarWidget extends StatelessWidget {
   const ThreadPaletteBarWidget({
     super.key,
     required this.threads,
     required this.selectedColorKey,
     required this.onSelect,
+    this.onShowAll,
     this.onEdit,
   });
 
   final List<ThreadBlock> threads;
   final int? selectedColorKey;
-  final ValueChanged<int> onSelect;
+
+  /// Null makes the chips display-only (EMB previews cannot isolate).
+  final ValueChanged<int>? onSelect;
+
+  /// Back to the normal view with every colour; shows the "All" chip.
+  final VoidCallback? onShowAll;
   final ValueChanged<ThreadBlock>? onEdit;
 
   /// One chip per colour key, with stitch counts summed.
@@ -33,19 +40,26 @@ class ThreadPaletteBarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = uniqueEntries(threads);
+    final allChip = onShowAll != null && onSelect != null ? 1 : 0;
     return SizedBox(
       height: AppSize.size56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSize.size12),
-        itemCount: entries.length,
+        itemCount: entries.length + allChip,
         separatorBuilder: (_, __) => AppGaps.gap8,
         itemBuilder: (context, i) {
-          final t = entries[i];
+          if (i < allChip) {
+            return _AllColoursChip(
+              selected: selectedColorKey == null,
+              onTap: onShowAll!,
+            );
+          }
+          final t = entries[i - allChip];
           final selected = selectedColorKey == t.colorKey;
           final dimmed = selectedColorKey != null && !selected;
           return GestureDetector(
-            onTap: () => onSelect(t.colorKey),
+            onTap: onSelect == null ? null : () => onSelect!(t.colorKey),
             onLongPress: onEdit == null ? null : () => onEdit!(t),
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 150),
@@ -104,6 +118,69 @@ class ThreadPaletteBarWidget extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// First chip: the normal view showing every colour.
+class _AllColoursChip extends StatelessWidget {
+  const _AllColoursChip({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Show all colours',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(
+              AppSize.size6, AppSize.size6, AppSize.size12, AppSize.size6),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primaryLight : AppColors.surface,
+            borderRadius: AppBorderRadius.borderRadiusFull,
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: AppSize.size28,
+                height: AppSize.size28,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: SweepGradient(colors: [
+                    Color(0xffe53950),
+                    Color(0xfff5a623),
+                    Color(0xfff8e71c),
+                    Color(0xff2e9e44),
+                    Color(0xff1e3fd0),
+                    Color(0xffa3169a),
+                    Color(0xffe53950),
+                  ]),
+                ),
+                child: const Icon(Icons.layers_rounded,
+                    size: AppSize.size16, color: AppColors.white),
+              ),
+              AppGaps.gap6,
+              Text(
+                'All',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

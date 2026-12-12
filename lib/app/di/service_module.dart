@@ -11,4 +11,5 @@ void registerServices(GetIt getIt) {
   getIt.registerLazySingleton<ThreadColorStore>(
     () => ThreadColorStore(getIt<SharedPreferences>()),
   );
+  getIt.registerLazySingleton<NativeFileService>(() => NativeFileService());
 }
